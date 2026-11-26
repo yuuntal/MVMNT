@@ -4,7 +4,6 @@ import { CompositeLayer } from '@core/render/render-objects/composite-layer';
 import {
     applyMatrixToPoint,
     identityMatrix,
-    matricesEqual,
     multiplyMatrices,
     nodeTransformToMatrix,
     type Matrix2D,
@@ -98,6 +97,12 @@ class AffineRenderPayload {
     }
 }
 
+function isIdentityMatrix(matrix: Matrix2D): boolean {
+    return (
+        matrix[0] === 1 && matrix[1] === 0 && matrix[2] === 0 && matrix[3] === 1 && matrix[4] === 0 && matrix[5] === 0
+    );
+}
+
 function transformedPayload(source: any, matrix: Matrix2D, nodeTransform: NodeTransform, opacity: number): any {
     if (source instanceof PerspectiveElementRoot) {
         source.setResolvedNodeTransform(matrix, {
@@ -107,7 +112,7 @@ function transformedPayload(source: any, matrix: Matrix2D, nodeTransform: NodeTr
         source.setOpacity(source.opacity * opacity);
         return source;
     }
-    if (matricesEqual(matrix, identityMatrix()) && opacity === 1) return source;
+    if (isIdentityMatrix(matrix) && opacity === 1) return source;
     return new AffineRenderPayload(source, matrix, opacity);
 }
 
@@ -237,7 +242,7 @@ export function resolveSceneFrame(options: {
         if (node.kind === 'element') {
             record.elementId = node.elementId;
             record.element = getElement(node.elementId);
-            if (record.effectiveVisible && record.element?.visible) {
+            if (record.effectiveVisible && record.element?.visible && effectiveOpacity > 0) {
                 const content = applyElementOutputBlendMode(
                     record.element.buildRenderObjects(config, time) ?? [],
                     node.outputBlendMode

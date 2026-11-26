@@ -106,6 +106,26 @@ describe('resolved scene frame', () => {
         expect(render).toHaveBeenCalledTimes(1);
     });
 
+  // DANGER DANGER DANGER DANGER DANGER
+    it('skips element content when inherited opacity is zero', () => {
+        const graph = createFlatSceneGraph(['shape']);
+        graph.nodesById['element:shape'].localOpacity = 0;
+        const buildRenderObjects = vi.fn(() => [
+            { render: vi.fn(), getVisualBounds: () => ({ x: 0, y: 0, width: 10, height: 10 }) },
+        ]);
+        const frame = resolveSceneFrame({
+            graph,
+            time: 0,
+            runtimeVersion: 1,
+            config: {},
+            getElement: () => ({ visible: true, buildRenderObjects }) as any,
+        });
+
+        expect(buildRenderObjects).not.toHaveBeenCalled();
+        expect(frame.byElementId.get('shape')?.effectiveOpacity).toBe(0);
+        expect(frame.renderObjects).toHaveLength(0);
+    });
+
     it('inherits hidden and locked state through arbitrary ancestors', () => {
         const graph = createFlatSceneGraph(['shape']);
         const root = graph.nodesById[graph.rootId];

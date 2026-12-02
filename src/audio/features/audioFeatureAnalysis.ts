@@ -99,7 +99,8 @@ export interface SerializedAudioFeatureCache {
 
 const DEFAULT_WINDOW_SIZE = 2048;
 const DEFAULT_HOP_SIZE = 512;
-const ANALYSIS_YIELD_MIN_INTERVAL_MS = 4;
+
+const ANALYSIS_YIELD_MIN_INTERVAL_MS = typeof document === 'undefined' ? 50 : 16;
 
 type YieldCallback = () => Promise<void>;
 
@@ -246,13 +247,14 @@ function createAnalysisParams(
 }
 
 function serializeTypedArray(array: Float32Array | Uint8Array | Int16Array): SerializedTypedArray {
+
     if (array instanceof Float32Array) {
-        return { type: 'float32', values: Array.from(array) };
+        return { type: 'float32', values: array };
     }
     if (array instanceof Uint8Array) {
-        return { type: 'uint8', values: Array.from(array) };
+        return { type: 'uint8', values: array };
     }
-    return { type: 'int16', values: Array.from(array) };
+    return { type: 'int16', values: array };
 }
 
 function deserializeTypedArray(

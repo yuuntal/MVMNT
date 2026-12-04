@@ -1333,7 +1333,12 @@ export function createPluginDefinitionScope(
                 ticks: ticks?.ok ? ticks.value : null,
                 frame: null,
                 ...(_config?.canvas
-                    ? { viewport: Object.freeze({ width: _config.canvas.width, height: _config.canvas.height }) }
+                    ? {
+                          viewport: Object.freeze({
+                              width: _config.viewport?.width ?? _config.canvas.width,
+                              height: _config.viewport?.height ?? _config.canvas.height,
+                          }),
+                      }
                     : {}),
                 ...(Number.isFinite(_config?.duration) ? { durationSeconds: _config.duration } : {}),
                 ...(Number.isFinite(_config?.playRangeStartSec)

@@ -33,6 +33,7 @@ export interface ResolvedSceneRecord extends SceneStructureRecord {
     elementId?: string;
     element?: SceneElementInstance;
     renderObjects: any[];
+    geometryPayload?: any;
     artworkBounds?: { x: number; y: number; width: number; height: number };
     artworkHull?: Array<{ x: number; y: number }>;
 }
@@ -109,7 +110,7 @@ function transformedPayload(source: any, matrix: Matrix2D, nodeTransform: NodeTr
             x: nodeTransform.pivotX,
             y: nodeTransform.pivotY,
         });
-        source.setOpacity(source.opacity * opacity);
+        source.setOpacity(opacity);
         return source;
     }
     if (isIdentityMatrix(matrix) && opacity === 1) return source;
@@ -242,16 +243,21 @@ export function resolveSceneFrame(options: {
         if (node.kind === 'element') {
             record.elementId = node.elementId;
             record.element = getElement(node.elementId);
-            if (record.effectiveVisible && record.element?.visible && effectiveOpacity > 0) {
+            if (record.effectiveVisible && record.element?.visible) {
                 const content = applyElementOutputBlendMode(
                     record.element.buildRenderObjects(config, time) ?? [],
                     node.outputBlendMode
                 );
-                record.renderObjects = content.map((payload: any) =>
+                const transformed = content.map((payload: any) =>
                     transformedPayload(payload, record.nodeWorldTransform, node.userNodeTransform, effectiveOpacity)
                 );
-                renderObjects.push(...record.renderObjects);
-                Object.assign(record, boundsAndHull(record.renderObjects[0]));
+                // fully transparent elements stay unrendered but keep selectable geometry.
+                if (effectiveOpacity > 0) {
+                    record.renderObjects = transformed;
+                    renderObjects.push(...transformed);
+                }
+                record.geometryPayload = transformed[0];
+                Object.assign(record, boundsAndHull(record.geometryPayload));
             }
             elements.push(record);
             byElementId.set(node.elementId, record);

@@ -518,7 +518,7 @@ export class MIDIVisualizerCore {
         const frame = this.runtimeAdapter.resolveFrame(this.getSceneConfig(), targetTime);
         return frame.elements.flatMap((record) => {
             const el: any = record.element;
-            const container: any = record.renderObjects[0];
+            const container: any = record.geometryPayload ?? record.renderObjects[0];
             const b = record.artworkBounds;
             if (!el || !container || !b) return [];
             const perspective = container instanceof PerspectiveElementRoot ? container : null;

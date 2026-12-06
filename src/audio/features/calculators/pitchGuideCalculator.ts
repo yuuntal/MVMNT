@@ -302,7 +302,6 @@ export function createPitchGuideCalculator({
                 const rmsEnd = Math.min(mono.length, frameCenter + rmsHalf);
                 const rms = computeRms(mono, rmsStart, rmsEnd - rmsStart);
 
-
                 let yin = NULL_YIN;
                 if (rms >= SILENCE_RMS_THRESHOLD) {
                     const yinHalf = Math.floor(yinWindowSize / 2);

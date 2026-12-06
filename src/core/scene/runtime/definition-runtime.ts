@@ -57,6 +57,18 @@ const finiteRange = (start: number, end: number, operation: string): Result<true
 const frozenArray = <T extends object>(items: readonly T[]): readonly Readonly<T>[] =>
     Object.freeze(items.map((item) => Object.freeze({ ...item })));
 
+type FrameChannelMetadata = { channelValues?: readonly (readonly number[])[]; sampleRate?: number } | undefined;
+
+const MAX_PLUGIN_CHANNEL_VALUES = 8;
+
+const STATIC_CONTENT_TYPES = new Set(['basicShapes', 'textOverlay']);
+
+function frozenChannelValues(metadata: FrameChannelMetadata) {
+    const channelValues = metadata?.channelValues;
+    if (!channelValues?.length || channelValues.length > MAX_PLUGIN_CHANNEL_VALUES) return undefined;
+    return Object.freeze(channelValues.map((channel) => Object.freeze([...channel])));
+}
+
 const runtimeNow = () => performance.now();
 
 function conciseReason(reason: string | undefined): string {
@@ -486,19 +498,13 @@ function createContext(
                     return err(
                         diagnostic('RESOURCE_UNAVAILABLE', 'Audio feature is unavailable', 'audio.sampleFeature')
                     );
-                const frameMetadata = frame.metadata?.frame as
-                    { channelValues?: readonly (readonly number[])[]; sampleRate?: number } | undefined;
+                const frameMetadata = frame.metadata?.frame as FrameChannelMetadata;
+                const channelValues = frozenChannelValues(frameMetadata);
                 return ok(
                     Object.freeze({
                         timeSeconds: args.timeSeconds,
                         value: Object.freeze([...frame.values]),
-                        ...(frameMetadata?.channelValues
-                            ? {
-                                  channelValues: Object.freeze(
-                                      frameMetadata.channelValues.map((channel) => Object.freeze([...channel]))
-                                  ),
-                              }
-                            : {}),
+                        ...(channelValues ? { channelValues } : {}),
                         ...(typeof frameMetadata?.sampleRate === 'number'
                             ? { sampleRate: frameMetadata.sampleRate }
                             : {}),
@@ -534,18 +540,12 @@ function createContext(
                 return ok(
                     Object.freeze(
                         frames.map((frame) => {
-                            const metadata = frame.result.metadata?.frame as
-                                { channelValues?: readonly (readonly number[])[]; sampleRate?: number } | undefined;
+                            const metadata = frame.result.metadata?.frame as FrameChannelMetadata;
+                            const channelValues = frozenChannelValues(metadata);
                             return Object.freeze({
                                 timeSeconds: frame.time,
                                 value: Object.freeze([...frame.result.values]),
-                                ...(metadata?.channelValues
-                                    ? {
-                                          channelValues: Object.freeze(
-                                              metadata.channelValues.map((channel) => Object.freeze([...channel]))
-                                          ),
-                                      }
-                                    : {}),
+                                ...(channelValues ? { channelValues } : {}),
                                 ...(typeof metadata?.sampleRate === 'number'
                                     ? { sampleRate: metadata.sampleRate }
                                     : {}),

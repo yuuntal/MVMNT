@@ -778,6 +778,7 @@ export function createPluginDefinitionScope(
 
     class V2SceneElement extends BoundSceneElement {
         readonly hasSimulation = !!definition.simulation;
+        private readonly staticContent: boolean;
         private readonly previewSession = {};
         private readonly simulations = new Map<
             object,
@@ -802,6 +803,10 @@ export function createPluginDefinitionScope(
         private lastReadySimulationOutput?: RenderObject[];
         private notReadySince?: number;
         private simulationTransitionTimer?: ReturnType<typeof setTimeout>;
+
+        protected override get canCacheStaticContent(): boolean {
+            return this.staticContent && !this.hasSimulation && !this.hasKeyframeBindings;
+        }
 
         getSimulationStatus(session = this.previewSession) {
             return this.getSimulationReadiness(session).status;
@@ -1184,7 +1189,11 @@ export function createPluginDefinitionScope(
             }
         }
 
-        constructor(id: string = definition.type, config: Record<string, unknown> = {}) {
+        constructor(
+            id: string = definition.type,
+            config: Record<string, unknown> = {},
+            originKind: SceneElementOrigin['kind'] = 'plugin'
+        ) {
             const definitionSchema =
                 definition.schema && typeof definition.schema === 'object'
                     ? (definition.schema as { defaultConfig?: Record<string, unknown> })
@@ -1193,6 +1202,7 @@ export function createPluginDefinitionScope(
                 ...(definitionSchema?.defaultConfig ?? {}),
                 ...config,
             });
+            this.staticContent = originKind === 'built-in' && STATIC_CONTENT_TYPES.has(definition.type);
             if (controller.signal.aborted) {
                 this.instanceController.abort();
                 return;
@@ -1393,7 +1403,7 @@ export function createPluginDefinitionScope(
             origin,
             schema: overrideCategory ? { ...schema, category: overrideCategory } : schema,
             create(config = {}) {
-                return new V2SceneElement(String(config.id ?? definition.type), config);
+                return new V2SceneElement(String(config.id ?? definition.type), config, origin.kind);
             },
         };
     };

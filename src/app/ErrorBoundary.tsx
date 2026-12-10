@@ -4,7 +4,6 @@ interface AppErrorBoundaryState {
     error: Error | null;
 }
 
-/** Keeps a renderer error from leaving the whole app as a blank window. */
 export class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, AppErrorBoundaryState> {
     state: AppErrorBoundaryState = { error: null };
 
